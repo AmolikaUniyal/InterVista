@@ -1,0 +1,2 @@
+Recommend jobs based on candidate profile and resume analysis.
+

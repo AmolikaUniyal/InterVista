@@ -1,0 +1,2 @@
+Generate interview questions for the given role, domain, difficulty, and question count.
+

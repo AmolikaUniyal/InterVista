@@ -1,0 +1,2 @@
+Evaluate the candidate input using the interview context and return a structured assessment.
+
