@@ -24,6 +24,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/auth/', include('authentication.urls')),
     path('api/profile/', include('candidate_profile.urls')),
+    path('api/', include('cohort_analytics.urls')),
     path('api/', include('interview_template.urls')),
     path('api/', include('question_bank.urls')),
     path('api/', include('interview_session.urls')),

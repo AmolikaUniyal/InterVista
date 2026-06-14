@@ -1,17 +1,22 @@
 from rest_framework import serializers
 
 
+class RecentSessionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    date = serializers.DateTimeField()
+    domain = serializers.CharField()
+    duration = serializers.IntegerField(allow_null=True)
+    score = serializers.FloatField()
+    status = serializers.CharField()
+    type = serializers.CharField()
+
+
 class CandidateDashboardSerializer(serializers.Serializer):
     total_interviews = serializers.IntegerField()
     completed_interviews = serializers.IntegerField()
-    average_score = serializers.DecimalField(max_digits=5, decimal_places=2)
-    highest_score = serializers.DecimalField(max_digits=5, decimal_places=2)
-    lowest_score = serializers.DecimalField(max_digits=5, decimal_places=2)
-    practice_plan_completion = serializers.DecimalField(max_digits=5, decimal_places=2)
-    technical_score_trend = serializers.ListField(child=serializers.DictField())
-    communication_score_trend = serializers.ListField(child=serializers.DictField())
-    confidence_score_trend = serializers.ListField(child=serializers.DictField())
-    problem_solving_trend = serializers.ListField(child=serializers.DictField())
+    average_score = serializers.FloatField()
+    improvement_score = serializers.FloatField()
+    recent_sessions = RecentSessionSerializer(many=True)
 
 
 class AdminDashboardSerializer(serializers.Serializer):
@@ -41,4 +46,3 @@ class CompletionMetricsSerializer(serializers.Serializer):
     completion_rate = serializers.DecimalField(max_digits=5, decimal_places=2)
     completed_tasks = serializers.IntegerField()
     total_tasks = serializers.IntegerField()
-

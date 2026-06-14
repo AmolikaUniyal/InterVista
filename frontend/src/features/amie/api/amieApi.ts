@@ -1,14 +1,9 @@
 import { apiClient } from '../../../lib/http/client'
-import type { DashboardMetrics, Feedback, Interview, Question } from '../types'
+import type { CandidateDashboard, DashboardMetrics, Feedback, Interview, Question } from '../types'
 
 export const amieApi = {
   async candidateDashboard() {
-    const { data } = await apiClient.get<{
-      metrics: DashboardMetrics
-      recentInterviews: Interview[]
-      progress: { label: string; score: number }[]
-      recommendations: string[]
-    }>('dashboard/candidate/')
+    const { data } = await apiClient.get<CandidateDashboard>('dashboard/candidate/')
     return data
   },
   async adminDashboard() {
@@ -43,7 +38,7 @@ export const amieApi = {
   async uploadResume(file: File) {
     const form = new FormData()
     form.append('resume', file)
-    const { data } = await apiClient.post('profile/resume/', form, {
+    const { data } = await apiClient.post('profile/upload-resume/', form, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
     return data

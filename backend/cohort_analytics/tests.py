@@ -89,6 +89,22 @@ def test_candidate_dashboard(api_client, candidate_user, evaluation):
     assert "total_interviews" in response.data
 
 
+def test_candidate_dashboard_alias_matches_frontend_contract(api_client, candidate_user, evaluation):
+    api_client.force_authenticate(user=candidate_user)
+    response = api_client.get(reverse("candidate-dashboard"))
+
+    assert response.status_code == 200
+    assert set(response.data) == {
+        "total_interviews",
+        "completed_interviews",
+        "average_score",
+        "improvement_score",
+        "recent_sessions",
+    }
+    assert response.data["recent_sessions"]
+    assert response.data["recent_sessions"][0]["domain"] == "software"
+
+
 def test_admin_dashboard(api_client, admin_user, evaluation):
     api_client.force_authenticate(user=admin_user)
     response = api_client.get(reverse("analytics-performance"))
@@ -112,4 +128,3 @@ def test_trends_endpoint(api_client, admin_user, evaluation):
     api_client.force_authenticate(user=admin_user)
     response = api_client.get(reverse("analytics-trends"))
     assert response.status_code == 200
-

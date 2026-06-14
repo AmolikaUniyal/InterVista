@@ -1,7 +1,8 @@
 from celery import shared_task
 
-from email.tasks import send_interview_completion_email
 from interview_session.models import InterviewSession
+
+from backend.email.tasks import send_interview_completion_email
 
 from .models import Evaluation, Rubric
 from .services import EvaluationService
@@ -27,4 +28,3 @@ def compute_scores(self, session_id):
         "problem_solving": str(evaluation.problem_solving_score) if evaluation else None,
         "overall": str(evaluation.overall_score) if evaluation else None,
     }}
-

@@ -6,6 +6,6 @@ app_name = "candidate_profile"
 
 urlpatterns = [
     path("", CandidateProfileView.as_view(), name="profile"),
+    path("resume/", ResumeUploadView.as_view(), name="resume"),
     path("upload-resume/", ResumeUploadView.as_view(), name="upload-resume"),
 ]
-

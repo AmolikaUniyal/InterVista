@@ -55,3 +55,21 @@ export type DashboardMetrics = {
   activeSessions?: number
   totalUsers?: number
 }
+
+export type CandidateDashboardSession = {
+  id: string
+  date: string
+  domain: string
+  duration: number
+  score: number
+  status: InterviewStatus
+  type: InterviewType
+}
+
+export type CandidateDashboard = {
+  total_interviews: number
+  completed_interviews: number
+  average_score: number
+  improvement_score: number
+  recent_sessions: CandidateDashboardSession[]
+}

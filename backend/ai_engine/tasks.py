@@ -1,7 +1,8 @@
 from celery import shared_task
 
-from email.tasks import send_feedback_email
 from interview_session.models import InterviewSession
+
+from backend.email.tasks import send_feedback_email
 
 from .services import EvaluationService, FeedbackGenerationService
 
@@ -19,4 +20,3 @@ def run_ai_evaluation(self, interview_session_id):
 @shared_task(bind=True, autoretry_for=(Exception,), retry_kwargs={"max_retries": 3}, retry_backoff=True, retry_jitter=True)
 def generate_feedback(self, response_id):
     return {"response_id": str(response_id), "result": FeedbackGenerationService().generate_feedback_report(session_id=response_id)}
-

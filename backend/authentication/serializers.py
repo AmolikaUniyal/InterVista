@@ -1,5 +1,6 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.utils.text import slugify
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -7,24 +8,22 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = (
-            "id",
-            "email",
-            "username",
-            "first_name",
-            "last_name",
-            "role",
-            "is_active",
-            "is_verified",
-            "created_at",
-            "updated_at",
-        )
-        read_only_fields = ("id", "is_active", "is_verified", "created_at", "updated_at")
+        fields = ("id", "name", "email", "role")
+
+    def get_name(self, obj):
+        full_name = obj.get_full_name().strip()
+        return full_name or obj.username
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(required=False, allow_blank=True)
+    name = serializers.CharField(required=False, allow_blank=True)
+    first_name = serializers.CharField(required=False, allow_blank=True)
+    last_name = serializers.CharField(required=False, allow_blank=True)
     password = serializers.CharField(write_only=True, validators=[validate_password])
     password_confirm = serializers.CharField(write_only=True)
 
@@ -34,6 +33,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "id",
             "email",
             "username",
+            "name",
             "first_name",
             "last_name",
             "role",
@@ -52,7 +52,35 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop("password_confirm")
         password = validated_data.pop("password")
-        return User.objects.create_user(password=password, **validated_data)
+        name = validated_data.pop("name", "").strip()
+        username = validated_data.pop("username", "").strip()
+        first_name = validated_data.pop("first_name", "").strip()
+        last_name = validated_data.pop("last_name", "").strip()
+
+        if name and not (first_name or last_name):
+            parts = name.split(maxsplit=1)
+            first_name = parts[0]
+            last_name = parts[1] if len(parts) > 1 else ""
+
+        if not username:
+            username = self._build_username(validated_data["email"], name or first_name or validated_data["email"].split("@")[0])
+
+        return User.objects.create_user(
+            username=username,
+            password=password,
+            first_name=first_name,
+            last_name=last_name,
+            **validated_data,
+        )
+
+    def _build_username(self, email, name):
+        base = slugify(name) or email.split("@", 1)[0]
+        candidate = base
+        counter = 1
+        while User.objects.filter(username=candidate).exists():
+            candidate = f"{base}{counter}"
+            counter += 1
+        return candidate
 
 
 class LoginSerializer(serializers.Serializer):
@@ -125,4 +153,3 @@ class ChangePasswordSerializer(serializers.Serializer):
         user.set_password(self.validated_data["new_password"])
         user.save(update_fields=["password", "updated_at"])
         return user
-

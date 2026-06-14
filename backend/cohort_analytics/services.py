@@ -1,5 +1,5 @@
-from collections import Counter, defaultdict
-from datetime import datetime
+from collections import Counter
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db.models import Avg, Count, Max, Min, Q
@@ -41,41 +41,34 @@ class AnalyticsService:
 
     def get_candidate_dashboard(self, candidate, params=None):
         sessions = self._session_queryset(candidate=candidate, params=params)
-        evaluations = Evaluation.objects.select_related("interview_session").filter(interview_session__candidate=candidate)
-        plan = PracticePlan.objects.filter(candidate=candidate).select_related("evaluation").first()
-        tasks = PracticeTask.objects.filter(candidate=candidate)
-
-        completed = sessions.filter(status=InterviewSession.Status.COMPLETED)
-        scores = evaluations.aggregate(
-            avg=Avg("overall_score"),
-            high=Max("overall_score"),
-            low=Min("overall_score"),
+        completed_sessions = (
+            sessions.filter(status=InterviewSession.Status.COMPLETED, evaluation__isnull=False)
+            .select_related("template", "evaluation")
+            .order_by("created_at")
         )
-
-        def trend(field):
-            return [
-                {"date": item["created_at__date"], "value": item["value"]}
-                for item in evaluations.values("created_at__date").annotate(value=Avg(field)).order_by("created_at__date")
-            ]
-
-        completion = 0
-        if plan:
-            completion = plan.completion_percentage
-        elif tasks.exists():
-            completed_tasks = tasks.filter(status=PracticeTask.Status.COMPLETED).count()
-            completion = round((completed_tasks / tasks.count()) * 100, 2)
+        all_scores = list(completed_sessions.values_list("evaluation__overall_score", flat=True))
+        average_score = completed_sessions.aggregate(avg=Avg("evaluation__overall_score"))["avg"] or Decimal("0")
+        improvement_score = Decimal("0")
+        if len(all_scores) >= 2:
+            improvement_score = all_scores[-1] - all_scores[0]
 
         return {
             "total_interviews": sessions.count(),
-            "completed_interviews": completed.count(),
-            "average_score": scores["avg"] or 0,
-            "highest_score": scores["high"] or 0,
-            "lowest_score": scores["low"] or 0,
-            "practice_plan_completion": completion,
-            "technical_score_trend": trend("technical_score"),
-            "communication_score_trend": trend("communication_score"),
-            "confidence_score_trend": trend("confidence_score"),
-            "problem_solving_trend": trend("problem_solving_score"),
+            "completed_interviews": sessions.filter(status=InterviewSession.Status.COMPLETED).count(),
+            "average_score": average_score,
+            "improvement_score": improvement_score,
+            "recent_sessions": [
+                {
+                    "id": session.id,
+                    "date": session.ended_at or session.created_at,
+                    "domain": session.template.domain,
+                    "duration": session.duration or session.template.duration,
+                    "score": float(session.evaluation.overall_score),
+                    "status": session.status,
+                    "type": session.template.interview_type,
+                }
+                for session in completed_sessions.order_by("-created_at")[:5]
+            ],
         }
 
     def get_admin_dashboard(self, params=None):

@@ -9,14 +9,19 @@ const fallback = <T,>(data: T) => ({
 })
 
 export function useCandidateDashboard() {
+  const recentSessions = mock.recentInterviews
+  const averageScore = recentSessions.length
+    ? recentSessions.reduce((total, interview) => total + interview.score, 0) / recentSessions.length
+    : 0
   return useQuery({
     queryKey: ['candidate-dashboard'],
     queryFn: amieApi.candidateDashboard,
     ...fallback({
-      metrics: { totalInterviews: 24, averageScore: 84 },
-      recentInterviews: mock.recentInterviews,
-      progress: mock.progress,
-      recommendations: ['Practice advanced React architecture', 'Run a 30 minute HR session'],
+      total_interviews: recentSessions.length,
+      completed_interviews: recentSessions.filter((interview) => interview.status === 'completed').length,
+      average_score: averageScore,
+      improvement_score: 0,
+      recent_sessions: recentSessions,
     }),
   })
 }

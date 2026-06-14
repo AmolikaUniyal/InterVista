@@ -46,6 +46,23 @@ def test_login_returns_tokens(api_client):
     assert response.data["user"]["email"] == "candidate@example.com"
 
 
+def test_register_accepts_frontend_name_payload(api_client):
+    response = api_client.post(
+        reverse("authentication:register"),
+        {
+            "email": "candidate@example.com",
+            "name": "Ada Lovelace",
+            "role": "candidate",
+            "password": "StrongPass123!",
+            "password_confirm": "StrongPass123!",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201
+    assert response.data["user"]["name"] == "Ada Lovelace"
+
+
 def test_profile_requires_authentication(api_client):
     response = api_client.get(reverse("authentication:profile"))
 
@@ -57,6 +74,8 @@ def test_authenticated_user_can_read_profile(api_client):
         email="candidate@example.com",
         username="candidate",
         password="StrongPass123!",
+        first_name="Ada",
+        last_name="Lovelace",
     )
     api_client.force_authenticate(user=user)
 
@@ -64,7 +83,29 @@ def test_authenticated_user_can_read_profile(api_client):
 
     assert response.status_code == 200
     assert response.data["id"] == str(user.id)
+    assert response.data["name"] == "Ada Lovelace"
     assert response.data["role"] == "candidate"
+
+
+def test_authenticated_user_can_read_me_endpoint(api_client):
+    user = get_user_model().objects.create_user(
+        email="candidate@example.com",
+        username="candidate",
+        password="StrongPass123!",
+        first_name="Ada",
+        last_name="Lovelace",
+    )
+    api_client.force_authenticate(user=user)
+
+    response = api_client.get(reverse("authentication:me"))
+
+    assert response.status_code == 200
+    assert response.data == {
+        "id": str(user.id),
+        "name": "Ada Lovelace",
+        "email": "candidate@example.com",
+        "role": "candidate",
+    }
 
 
 def test_authenticated_user_can_change_password(api_client):
